@@ -1,0 +1,12 @@
+# OS/editor files
+.DS_Store
+Thumbs.db
+
+# Local generated assets
+*.tmp
+*.log
+generated_images/
+已生成/
+已抠图/
+已换装抠图/
+*月*日换装/

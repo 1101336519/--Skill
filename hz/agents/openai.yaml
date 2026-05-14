@@ -1,0 +1,7 @@
+interface:
+  display_name: "HZ"
+  short_description: "Generate dressed model cutouts."
+  default_prompt: "Use $hz with three images, or with a folder containing 衣服参考图N, 模特姿势N, and 脸部参考图N sets. Generate final try-on cutouts directly into 已换装抠图."
+
+policy:
+  allow_implicit_invocation: true
