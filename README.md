@@ -1,14 +1,22 @@
 # HZ Codex Skill
 
-HZ is a Codex skill for fashion try-on image generation. It combines three image roles into a photorealistic dressed model cutout:
+`hz` 是一个用于 AI 服装换装图生成的 Codex skill。它把三类输入图组合成一张最终电商模特换装抠图：
 
-- clothing reference
-- model pose / styling base
-- face identity reference
+- 衣服参考图：决定上衣款式、颜色、版型、面料纹理和 logo/刺绣等细节。
+- 模特姿势图：决定身体姿势、构图、镜头角度、下装、鞋子、包、配饰和整体造型。
+- 脸部参考图：决定脸部身份、发型、肤色、表情和头部特征。
 
-The current workflow asks the image generation model to complete clothing replacement, face identity integration, and background cutout in one pass. Batch mode saves final outputs into a single `已换装抠图` folder.
+核心目标是：保留模特姿势图的身体和构图，把衣服参考图中的上衣自然穿到模特身上，再融合脸部参考图的人脸与发型，最后直接输出干净的换装人物抠图。
 
-## Folder Structure
+## 适用场景
+
+- 服装电商上新，需要把单品图穿到指定模特身上。
+- 有固定模特姿势，希望批量替换不同衣服。
+- 有脸部参考图，希望生成更统一的人物身份。
+- 需要批量处理多组 `衣服参考图N / 模特姿势N / 脸部参考图N`。
+- 需要最终输出透明背景或干净背景的人物抠图。
+
+## 仓库结构
 
 ```text
 hz/
@@ -17,33 +25,72 @@ hz/
     openai.yaml
 ```
 
-## Install
+## 安装方式
 
-Copy the `hz` folder into your Codex skills directory:
+把 `hz` 文件夹复制到 Codex skills 目录：
 
 ```powershell
 Copy-Item -Recurse .\hz "$env:USERPROFILE\.codex\skills\hz"
 ```
 
-Restart Codex after installing so the skill is discovered.
+如果你设置了 `CODEX_HOME`，可以复制到：
 
-If you use Codex's skill installer from a GitHub repository, install the path `hz` from this repo.
-
-## Usage
-
-Single image set:
-
-```text
-Use hz with these three images: clothing reference, model pose, and face reference. Generate a dressed model cutout.
+```powershell
+Copy-Item -Recurse .\hz "$env:CODEX_HOME\skills\hz"
 ```
 
-Batch folder:
+复制后重启 Codex，或重新加载 skills，然后使用 `$hz` 调用。
+
+如果通过 Codex 的 GitHub skill 安装器安装，请安装本仓库中的 `hz` 路径。
+
+## 输入图片要求
+
+### 1. 衣服参考图
+
+用于提取上衣信息。建议图片满足：
+
+- 衣服主体清晰。
+- 款式、颜色、领口、袖长、门襟、纽扣、图案、logo 或刺绣可见。
+- 面料纹理和廓形尽量清楚。
+
+### 2. 模特姿势图
+
+用于保留最终图的人体、姿势和构图。建议图片满足：
+
+- 人物完整或符合最终裁切需求。
+- 姿势、角度、身体比例清晰。
+- 下装、鞋子、包和配饰符合你想保留的造型。
+
+### 3. 脸部参考图
+
+用于替换或统一脸部身份。建议图片满足：
+
+- 脸部清晰无遮挡。
+- 发型、肤色、表情和脸型可辨。
+- 尽量使用和模特姿势图接近的光线与角度。
+
+## 单组使用示例
+
+当你有一组 3 张图时，可以这样说：
 
 ```text
-Use hz on this folder. It contains 衣服参考图1, 模特姿势1, 脸部参考图1 and more numbered sets.
+使用 $hz 处理这三张图：
+1. 衣服参考图：第一张
+2. 模特姿势图：第二张
+3. 脸部参考图：第三张
+
+请生成一张真实电商质感的换装人物抠图，保留模特姿势图的姿势、身体比例、下装、鞋子和配饰，把衣服参考图的上衣自然穿到模特身上，并融合脸部参考图的脸和发型。
 ```
 
-Expected batch naming:
+更短的调用方式：
+
+```text
+用 $hz 把这三张图合成换装抠图：衣服参考图、模特姿势图、脸部参考图。
+```
+
+## 批量文件夹示例
+
+批量处理时，把图片放在同一个文件夹中，并按相同编号组成一组：
 
 ```text
 衣服参考图1.png
@@ -52,20 +99,89 @@ Expected batch naming:
 衣服参考图2.png
 模特姿势2.png
 脸部参考图2.png
+衣服参考图3.png
+模特姿势3.png
+脸部参考图3.png
 ```
 
-Outputs are saved under a writable date folder:
+调用示例：
+
+```text
+使用 $hz 处理这个文件夹。里面包含多组编号图片：衣服参考图N、模特姿势N、脸部参考图N。请按编号配对，批量生成换装抠图，并把结果保存到 已换装抠图 文件夹。
+```
+
+预期输出结构：
 
 ```text
 M月D日换装/
   已换装抠图/
     已换装抠图1.png
     已换装抠图2.png
+    已换装抠图3.png
 ```
 
-## Notes
+## 文件命名规则
 
-- The pose image is treated as the composition, body, styling, lower-body, and accessory base.
-- The clothing reference controls the upper garment.
-- The face reference controls facial identity and hair.
-- The generated output should be a transparent-background dressed model cutout whenever the image model supports it.
+`hz` 会按文件名末尾的数字配对，而不是单纯按排序配对。
+
+完整的一组需要同时包含：
+
+```text
+衣服参考图N
+模特姿势N
+脸部参考图N
+```
+
+例如：
+
+```text
+衣服参考图12.png
+模特姿势12.png
+脸部参考图12.png
+```
+
+如果某个编号缺少任意一类图片，`hz` 会报告缺失项，并跳过这一组；其他完整组可以继续处理。
+
+## 生成逻辑
+
+`hz` 默认尽量一次性完成全部任务：
+
+1. 读取衣服参考图，提取上衣款式与细节。
+2. 读取模特姿势图，锁定人物身体、姿势、镜头角度、下装和配饰。
+3. 读取脸部参考图，融合脸部身份、发型、肤色和表情。
+4. 生成真实电商摄影质感的换装人物图。
+5. 同时去除背景，输出透明背景或干净背景抠图。
+
+这样可以减少多次生成带来的身份漂移、服装细节丢失和边缘抠图问题。
+
+## 核心生成提示词
+
+实际执行时，`hz` 会根据图片内容调整提示词。核心结构如下：
+
+```text
+Use Image #2 as the pose, body, styling, and accessory base.
+Replace the current upper garment with the garment from Image #1, adapting it naturally to the model's pose, body angle, perspective, and proportions.
+Replace the visible face/head identity with the model face from Image #3, preserving Image #3's facial features, hair, skin tone, and natural expression while matching Image #2's pose angle, scale, and lighting.
+Remove the entire background in the same generation and output only the dressed model/person as an isolated cutout on a transparent background.
+```
+
+## 结果检查清单
+
+生成完成后，检查：
+
+- 衣服参考图中的颜色、版型、领口、袖长、图案、logo 或刺绣是否保留。
+- 模特姿势图中的姿势、身体比例、下装、鞋子、包和配饰是否稳定。
+- 脸部参考图中的脸型、发型、肤色和表情是否自然融合。
+- 衣服是否贴合身体，没有明显粘贴感。
+- 手臂、手指、腿部、鞋子和头发边缘没有严重变形。
+- 背景是否已经干净移除，或至少是可继续抠图的干净背景。
+- 没有水印、字幕、重复人物、错误文字或明显背景残留。
+
+## 注意事项
+
+- 这个 skill 是图像生成工作流说明，不自带独立生图模型；实际生成依赖 Codex 当前可用的图像生成或图像编辑工具。
+- 输入图越清晰，衣服细节和脸部身份越稳定。
+- 如果衣服参考图角度太偏、被遮挡严重，生成结果可能会丢失部分款式细节。
+- 如果模特姿势图中手臂遮挡衣服区域，模型需要推断被遮挡部分，结果可能需要二次修正。
+- 如果生图模型不能直接输出透明背景，可以先输出白底或纯色背景，再进行后续抠图。
+- 不要把该流程用于身份识别、真人身份验证或规避隐私保护。
